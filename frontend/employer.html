@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employer Portal</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 350px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .toggle-btns {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btns button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: #ddd;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 10px;
+            margin: 0 5px;
+            transition: 0.3s;
+        }
+
+        .toggle-btns button.active {
+            background: #4CAF50;
+            color: #fff;
+        }
+
+        form {
+            display: none;
+            flex-direction: column;
+        }
+
+        form.active {
+            display: flex;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button.submit {
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button.submit:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Employer Portal</h1>
+
+    <div class="toggle-btns">
+        <button id="signupBtn" class="active">Signup</button>
+        <button id="loginBtn">Login</button>
+    </div>
+
+    <!-- Signup Form -->
+    <form id="signupForm" class="active">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="text" id="contact" placeholder="Contact" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit" class="submit">Signup</button>
+    </form>
+
+    <!-- Login Form -->
+    <form id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button type="submit" class="submit">Login</button>
+    </form>
+</div>
+
+<script>
+const signupBtn = document.getElementById('signupBtn');
+const loginBtn = document.getElementById('loginBtn');
+const signupForm = document.getElementById('signupForm');
+const loginForm = document.getElementById('loginForm');
+const backend = "http://127.0.0.1:5000";
+
+// Toggle forms
+signupBtn.addEventListener('click', () => {
+    signupBtn.classList.add('active');
+    loginBtn.classList.remove('active');
+    signupForm.classList.add('active');
+    loginForm.classList.remove('active');
+});
+
+loginBtn.addEventListener('click', () => {
+    loginBtn.classList.add('active');
+    signupBtn.classList.remove('active');
+    loginForm.classList.add('active');
+    signupForm.classList.remove('active');
+});
+
+// --------- Employer Signup ---------
+signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        contact: document.getElementById('contact').value,
+        password: document.getElementById('password').value
+    };
+    try {
+        const res = await fetch(`${backend}/employer/signup`, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message);
+        if(res.status === 201) {
+            // After signup, switch to login
+            loginBtn.click();
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error connecting to server.');
+    }
+});
+
+// --------- Employer Login ---------
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value
+    };
+    try {
+        const res = await fetch(`${backend}/employer/login`, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message);
+
+        if(res.status === 200) {
+            // Save employer_id for dashboard
+            localStorage.setItem('employer_id', result.employer_id);
+            window.location.href = 'employer_dashboard.html';
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error connecting to server.');
+    }
+});
+</script>
+
+</body>
+</html>

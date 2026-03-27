@@ -1,0 +1,105 @@
+<!-- user_dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      padding: 30px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .job-card {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 15px auto;
+      max-width: 500px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <h1>Available Jobs</h1>
+  <div id="jobsContainer">Loading jobs...</div>
+
+  <script>
+    const backend = "http://127.0.0.1:5000";
+
+    // Load jobs from backend
+    async function loadJobs() {
+      try {
+        const res = await fetch(`${backend}/jobs`);
+        if (!res.ok) throw new Error("Failed to load jobs");
+        const jobs = await res.json();
+
+        const container = document.getElementById('jobsContainer');
+        container.innerHTML = '';
+
+        jobs.forEach(job => {
+          const div = document.createElement('div');
+          div.classList.add('job-card');
+          div.innerHTML = `
+            <h3>${job.title}</h3>
+            <p><b>Company:</b> ${job.company}</p>
+            <p><b>Location:</b> ${job.location}</p>
+            <p><b>Description:</b> ${job.description}</p>
+            <button onclick="applyJob(${job.id})">Apply</button>
+          `;
+          container.appendChild(div);
+        });
+
+      } catch (error) {
+        document.getElementById('jobsContainer').innerText = "Error loading jobs.";
+        console.error(error);
+      }
+    }
+
+    // Apply for job
+    async function applyJob(jobId) {
+    const user_id = localStorage.getItem('user_id');
+    if (!user_id) return alert("Please log in again.");
+
+    try {
+        const res = await fetch(`${backend}/apply`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id, job_id: jobId })
+        });
+        const result = await res.json();
+
+        if(res.ok) {
+            const info = result.job_info;
+            alert(`Application submitted!\nEmployer: ${info.employer_name}\nContact: ${info.employer_contact}\nEmail: ${info.employer_email}`);
+        } else {
+            alert(result.message);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Error applying for job.");
+    }
+}
+
+
+    loadJobs();
+  </script>
+</body>
+</html>

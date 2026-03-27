@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employer Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f0f2f5; }
+        h1 { text-align: center; color: #333; }
+        form { background: #fff; padding: 20px; width: 400px; margin: 20px auto; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input, textarea, select, button { width: 95%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; }
+        button { background-color: #4CAF50; color: white; border: none; cursor: pointer; }
+        button:hover { background-color: #45a049; }
+        table { width: 95%; margin: 20px auto; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<h1>Employer Dashboard</h1>
+
+<form id="jobForm">
+    <input type="text" id="job_title" placeholder="Job Title" required>
+    <textarea id="job_description" placeholder="Job Description" required></textarea>
+    <input type="text" id="location" placeholder="Location" required>
+    <select id="job_type" required>
+        <option value="">Select Job Type</option>
+        <option value="Full-time">Full-time</option>
+        <option value="Part-time">Part-time</option>
+        <option value="Internship">Internship</option>
+        <option value="Contract">Contract</option>
+    </select>
+    <input type="text" id="qualification" placeholder="Required Qualification" required>
+    <input type="text" id="disability_accessibility" placeholder="Disability Accessibility" required>
+    <input type="text" id="skills" placeholder="Skills Required" required>
+    <input type="text" id="salary" placeholder="Salary" required>
+    <button type="submit">Post Job</button>
+</form>
+
+<h2>My Jobs</h2>
+<table id="jobsTable">
+    <thead>
+        <tr>
+            <th>Job ID</th>
+            <th>Title</th>
+            <th>Description</th>
+            <th>Location</th>
+            <th>salary</th>
+            <th>type</th>
+            <th>qualification</th>
+            <th>disability</th>
+            <th>skills</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+const backend = "http://127.0.0.1:5000";
+const jobForm = document.getElementById('jobForm');
+const jobsTableBody = document.querySelector('#jobsTable tbody');
+
+const employer_id = parseInt(localStorage.getItem('employer_id'));
+if(!employer_id) { alert('Not logged in! Redirecting.'); window.location.href='employer.html'; }
+
+// ---------- Load Jobs ----------
+async function loadJobs() {
+    const res = await fetch(`${backend}/job/list?employer_id=${employer_id}`);
+    const data = await res.json();
+    jobsTableBody.innerHTML = '';
+    data.jobs.forEach(job => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${job.job_id}</td>
+            <td>${job.job_title}</td>
+            <td>${job.job_description}</td>
+            <td>${job.location}</td>
+            <td>${job.job_type}</td>
+            <td>${job.qualification}</td>
+            <td>${job.disability_accessibility}</td>
+            <td>${job.skills}</td>
+            <td>${job.salary}</td>
+            <td>
+                <button onclick='editJob(${JSON.stringify(job)})'>Edit</button>
+                <button onclick='deleteJob(${job.job_id})'>Delete</button>
+            </td>
+        `;
+        jobsTableBody.appendChild(tr);
+    });
+}
+loadJobs();
+
+// ---------- Post Job ----------
+jobForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+        employer_id, 
+        job_title: document.getElementById('job_title').value,
+        job_description: document.getElementById('job_description').value,
+        location: document.getElementById('location').value,
+        job_type: document.getElementById('job_type').value,
+        qualification: document.getElementById('qualification').value,
+        disability_accessibility: document.getElementById('disability_accessibility').value,
+        skills: document.getElementById('skills').value,
+        salary: document.getElementById('salary').value
+    };
+    const res = await fetch(`${backend}/job/add`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+    const result = await res.json();
+    alert(result.message);
+    jobForm.reset();
+    loadJobs();
+});
+
+// ---------- Delete Job ----------
+async function deleteJob(job_id) {
+    if(!confirm('Delete this job?')) return;
+    const res = await fetch(`${backend}/job/delete`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({job_id}) });
+    const result = await res.json();
+    alert(result.message);
+    loadJobs();
+}
+
+// ---------- Edit Job ----------
+function editJob(job) {
+    document.getElementById('job_title').value = job.job_title;
+    document.getElementById('job_description').value = job.job_description;
+    document.getElementById('location').value = job.location;
+    document.getElementById('job_type').value = job.job_type;
+    document.getElementById('qualification').value = job.qualification;
+    document.getElementById('disability_accessibility').value = job.disability_accessibility;
+    document.getElementById('skills').value = job.skills;
+    document.getElementById('salary').value = job.salary;
+
+    jobForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const data = {
+            job_id: job.job_id, // 👈 important
+            employer_id,
+            job_title: document.getElementById('job_title').value,
+            job_description: document.getElementById('job_description').value,
+            location: document.getElementById('location').value,
+            job_type: document.getElementById('job_type').value,
+            qualification: document.getElementById('qualification').value,
+            disability_accessibility: document.getElementById('disability_accessibility').value,
+            skills: document.getElementById('skills').value,
+            salary: document.getElementById('salary').value
+        };
+
+        const res = await fetch(`${backend}/job/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        alert(result.message);
+        jobForm.reset();
+        jobForm.onsubmit = defaultSubmit;
+        loadJobs();
+    };
+}
+
+
+const defaultSubmit = jobForm.onsubmit;
+</script>
+
+</body>
+</html>
